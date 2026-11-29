@@ -2883,8 +2883,9 @@ const RaceDetailInner=({race,mode,setView,seasonsData,clubMvps,races,individualC
       if(w.winCount===0) return null;
       const possessive = w.name.endsWith('s') ? `${w.name}'` : `${w.name}'s`;
       // One win so far: "first" if this is the current season (they may win again), "only" for past seasons
-      if(w.totalWins===1) return {club: w.club, text: <span><span className="font-medium text-gray-700">{possessive}</span> {race.season===latestSeason?'first':'only'} win in Div 1</span>};
-      return {club: w.club, text: <span><span className="font-medium text-gray-700">{possessive}</span> {getOrdinal(w.winCount)} of {w.totalWins} wins in Div 1</span>};
+      const joint=winnersData.length>1?', as joint winner':''; /* a dead heat: every winner is named, each as a joint winner */
+      if(w.totalWins===1) return {club: w.club, text: <span><span className="font-medium text-gray-700">{possessive}</span> {race.season===latestSeason?'first':'only'} win in Div 1{joint}</span>};
+      return {club: w.club, text: <span><span className="font-medium text-gray-700">{possessive}</span> {getOrdinal(w.winCount)} of {w.totalWins} wins in Div 1{joint}</span>};
     }).filter(Boolean);
   },[winnersData,latestSeason,race.season]);
   
@@ -5349,11 +5350,14 @@ const SeasonAnalysis=({season,seasonData,races,standings,allSeasonsData,isComple
    opens an animated "bar chart race" of that table: the same animation as the Instagram films, but drawn live from the
    site's own results, so it is always up to date. Nothing here runs until a play button is tapped.
    - cfTitlesFilm / cfWinnersFilm turn the data into a list of steps (one per season, or one per race)
-   - cfMount draws a frame for any moment in time; openChartFilm is the pop-up player (play/pause, scrub, replay, close)
+   - cfMount draws a frame for any moment in time; openChartFilm is the pop-up player (play/pause, scrub, sound, replay,
+     close by the X, Esc or a swipe down). Sound is off until asked for; its clips are in film/chart-sfx.json
    - people who have "reduce motion" switched on get the finished chart, and can press play if they want the animation
    To undo: delete this block and the <ChartFilmBtn/> buttons in HomeView. */
 const CF_CSS=`
-.slcf-ov{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 10px);opacity:0;transition:opacity .22s cubic-bezier(.65,0,.35,1)}
+.slcf-ov{position:fixed;inset:0;z-index:60;opacity:0;transition:opacity .22s cubic-bezier(.65,0,.35,1);touch-action:none}
+.slcf-back{position:absolute;inset:0;background:#fff}
+.slcf-fig{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:#fff;box-sizing:border-box}
 .slcf-ov.in{opacity:1}
 .slcf-x{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;border:0;background:none;color:#4c514a;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;border-radius:22px}
 .slcf-x:hover{color:#1d211d;background:#f3f4f2}
@@ -5390,6 +5394,7 @@ const CF_CSS=`
 .slcf-ctl{flex:none;display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 14px;box-sizing:border-box;font-family:"Public Sans",system-ui,sans-serif}
 .slcf-ctl button{flex:none;width:44px;height:44px;border:0;background:none;color:#1d211d;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:22px}
 .slcf-ctl button:hover{background:#f3f4f2}
+.slcf-ctl button.off{color:#686e66}
 .slcf-ctl input[type=range]{flex:1;min-width:0;height:44px;margin:0;accent-color:#1d211d;background:transparent}
 .slcf-ov button:focus-visible,.slcf-ov input:focus-visible{outline:2px solid #1b649e;outline-offset:2px}
 .slcf-msg{font-family:"Public Sans",system-ui,sans-serif;font-size:14px;color:#686e66;padding:24px;text-align:center}
@@ -5481,6 +5486,14 @@ const cfMount=(root,F)=>{
       rankSeq:states.map(s=>a in s.rank?s.rank[a]:first),wm:F.steps.map(st=>st.wins.filter(x=>x.a===a&&!x.w).length),ww:F.steps.map(st=>st.wins.filter(x=>x.a===a&&x.w).length)};});
   const ranks=root.querySelector('.ranks'),rk=[];for(let i=0;i<N;i++){const d=document.createElement('div');d.className='rk';d.textContent=i+1;d.style.top=(F.TOP+i*RH+(RH-20)/2)+'px';d.style.opacity=0;ranks.appendChild(d);rk.push(d);}
   const ch=root.querySelector('.champ');
+  /* the moments that carry a sound: the year ticking over, a new row, a change of leader, a row moving up, the end mark */
+  const events=[],leadOf=o=>Object.keys(o).find(x=>o[x]===0);
+  F.steps.forEach((st,k)=>{const t0=INTRO+POS[k]*D,a=states[k].rank,b=states[k+1].rank;
+    if(k===0||st.y!==F.steps[k-1].y)events.push({type:'tick',t:t0+(F.kind==='titles'?.25:.1)*D});
+    if(Object.keys(b).some(x=>!(x in a)&&b[x]<N))events.push({type:'enter',t:t0+.12*D});
+    if(k&&leadOf(a)!==leadOf(b))events.push({type:'leader',t:t0+.3*D});
+    else if(Object.keys(b).some(x=>x in a&&b[x]<a[x]&&b[x]<N))events.push({type:'swap',t:t0+.42*D});});
+  events.push({type:'end',t:tEnd+.3});events.sort((x,y)=>x.t-y.t);
   const draw=t=>{
     const p=(t-INTRO)/D,max=glide(maxSeq,p),px=F.BMAX/max,shown=glide(nSeq,p);
     for(const a in els){const el=els[a];let vm=0,vw=0;for(let k=0;k<n;k++){if(el.wm[k])vm+=el.wm[k]*kern(p,k);if(el.ww[k])vw+=el.ww[k]*kern(p,k);}
@@ -5511,7 +5524,7 @@ const cfMount=(root,F)=>{
     const fade=(a,b)=>a===b?it(b,0):(a==null?'':'<span class="it" style="opacity:'+(1-rC).toFixed(3)+'">'+a+'</span>')+'<span class="it" style="opacity:'+rC.toFixed(3)+'">'+b+'</span>';
     ch.innerHTML='<div class="sn">'+String(st.y).split('').map((c,i)=>'<span class="dg"><span class="sz">'+c+'</span>'+roll(pvY?String(pvY.y)[i]:null,c)+'</span>').join('')+'</div>'
       +st.champs.map(w=>{const q=pv&&pv.champs.find(x=>x.l===w.l);return'<div class="cz"><span class="l">'+w.l+'</span><span class="rl">'+fade(q?cell(q):null,cell(w))+'</span></div>';}).join('');};
-  return{dur,draw};};
+  return{dur,draw,events};};
 
 /* The pop-up player. key: 'men' | 'women' | 'combined' (league titles) or 'winners' (race winners for the league on screen). */
 const openChartFilm=async(key,data,division,opener)=>{
@@ -5520,25 +5533,58 @@ const openChartFilm=async(key,data,division,opener)=>{
   const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ic={play:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg>',pause:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" fill="currentColor"/></svg>',
     replay:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 10a5.8 5.8 0 1 0 1.9-4.3"/><path d="M4 3.2v3.2h3.2"/></svg>',
+    snd:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h2.6L9.5 15V5L5.6 8z" fill="currentColor"/><path d="M12.4 7.6a3.4 3.4 0 0 1 0 4.8M14.6 5.6a6.2 6.2 0 0 1 0 8.8"/></svg>',
+    mute:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h2.6L9.5 15V5L5.6 8z" fill="currentColor"/><path d="M12.8 8l4 4M16.8 8l-4 4"/></svg>',
     x:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg>'};
   const ov=document.createElement('div');ov.className='slcf-ov';ov.setAttribute('data-lightbox','');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
-  ov.innerHTML='<button type="button" class="slcf-x" aria-label="Close animation">'+ic.x+'</button><div class="slcf-wrap"><div class="slcf" aria-hidden="true"></div></div><div class="slcf-ctl"><button type="button" class="pp" aria-label="Pause">'+ic.pause+'</button><input type="range" min="0" max="1000" value="0" aria-label="Position in animation"><button type="button" class="rp" aria-label="Play again from the start">'+ic.replay+'</button></div>';
+  ov.innerHTML='<div class="slcf-back"></div><div class="slcf-fig"><button type="button" class="slcf-x" aria-label="Close animation">'+ic.x+'</button><div class="slcf-wrap"><div class="slcf" aria-hidden="true"></div></div><div class="slcf-ctl"><button type="button" class="pp" aria-label="Pause">'+ic.pause+'</button><input type="range" min="0" max="1000" value="0" aria-label="Position in animation"><button type="button" class="snd off" aria-pressed="false" aria-label="Sound">'+ic.mute+'</button><button type="button" class="rp" aria-label="Play again from the start">'+ic.replay+'</button></div></div>';
   document.body.appendChild(ov);const prevOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
-  const wrap=ov.querySelector('.slcf-wrap'),stage=ov.querySelector('.slcf'),ctl=ov.querySelector('.slcf-ctl'),pp=ov.querySelector('.pp'),rp=ov.querySelector('.rp'),range=ov.querySelector('input'),x=ov.querySelector('.slcf-x');
+  const wrap=ov.querySelector('.slcf-wrap'),stage=ov.querySelector('.slcf'),ctl=ov.querySelector('.slcf-ctl'),pp=ov.querySelector('.pp'),rp=ov.querySelector('.rp'),range=ov.querySelector('input'),x=ov.querySelector('.slcf-x'),snd=ov.querySelector('.snd'),fig=ov.querySelector('.slcf-fig'),back=ov.querySelector('.slcf-back');
   const fit=()=>{const s=Math.max(.5,Math.min((window.innerWidth)/432,(window.innerHeight-78-(IS_APP?70:0))/576,1.75));wrap.style.width=ctl.style.width=(432*s)+'px';wrap.style.height=(576*s)+'px';stage.style.transform='scale('+s+')';};
   fit();requestAnimationFrame(()=>ov.classList.add('in'));
   let raf=0,dead=false,playing=false,t=0,last=0,film=null;
-  const close=()=>{if(dead)return;dead=true;cancelAnimationFrame(raf);window.removeEventListener('resize',fit);document.removeEventListener('keydown',onKey,true);document.body.style.overflow=prevOverflow;ov.remove();try{opener&&opener.focus();}catch(e){}};
+  /* Sound: off until the speaker button is tapped (the choice is remembered on this device). The clips load only then. */
+  let actx=null,sfx=null,soundOn=false,ptr=0,takes={};
+  const seek=()=>{ptr=film?film.events.findIndex(e=>e.t>=t-0.02):0;if(ptr<0)ptr=film.events.length;};
+  const loadSfx=async()=>{if(sfx)return sfx;const j=await(await fetch('/film/chart-sfx.json?v=1')).json(),o={};
+    for(const k of Object.keys(j.types)){o[k]={gain:Math.pow(j.types[k].level/100,2)*2*.64*2.5,bufs:[]};
+      for(const b64 of j.types[k].clips){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+        try{o[k].bufs.push(await new Promise((res,rej)=>{const pr=actx.decodeAudioData(u.buffer,res,rej);if(pr&&pr.catch)pr.catch(rej);}));}catch(e){}}}
+    return sfx=o;};
+  const setSound=async on=>{soundOn=on;snd.innerHTML=on?ic.snd:ic.mute;snd.classList.toggle('off',!on);snd.setAttribute('aria-pressed',on?'true':'false');try{localStorage.setItem('sl-cf-sound',on?'1':'0');}catch(e){}
+    if(!on)return;try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();}if(actx.state==='suspended')actx.resume().catch(()=>{});await loadSfx();if(film)seek();}catch(e){soundOn=false;snd.innerHTML=ic.mute;snd.classList.add('off');snd.setAttribute('aria-pressed','false');}};
+  const fire=(type,delay)=>{const s=sfx&&sfx[type];if(!s||!s.bufs.length||!actx)return;const i=(takes[type]=(takes[type]||0)+1)-1,src=actx.createBufferSource(),g=actx.createGain();src.buffer=s.bufs[i%s.bufs.length];g.gain.value=s.gain;src.connect(g);g.connect(actx.destination);src.start(actx.currentTime+Math.max(0,delay));};
+  const sounds=()=>{if(!film)return;const ev=film.events;while(ptr<ev.length&&ev[ptr].t<=t+0.1){const e=ev[ptr++];if(soundOn&&sfx&&e.t>=t-0.05)fire(e.type,e.t-t);}};
+  const close=()=>{if(dead)return;dead=true;cancelAnimationFrame(raf);try{actx&&actx.close();}catch(e){}window.removeEventListener('resize',fit);document.removeEventListener('keydown',onKey,true);document.body.style.overflow=prevOverflow;ov.remove();try{opener&&opener.focus();}catch(e){}};
   const setPlaying=on=>{playing=on;pp.innerHTML=on?ic.pause:ic.play;pp.setAttribute('aria-label',on?'Pause':'Play');if(on){last=performance.now();raf=requestAnimationFrame(tick);}else cancelAnimationFrame(raf);};
   const show=()=>{film.draw(t);range.value=Math.round(t/film.dur*1000);};
-  const tick=now=>{if(dead||!playing)return;t+=Math.min(.1,(now-last)/1000);last=now;if(t>=film.dur){t=film.dur;show();setPlaying(false);return;}show();raf=requestAnimationFrame(tick);};
-  const toggle=()=>{if(!film)return;if(!playing&&t>=film.dur-0.01)t=0;setPlaying(!playing);};
+  const tick=now=>{if(dead||!playing)return;t+=Math.min(.1,(now-last)/1000);last=now;if(t>=film.dur){t=film.dur;show();setPlaying(false);return;}show();sounds();raf=requestAnimationFrame(tick);};
+  const toggle=()=>{if(!film)return;if(!playing&&t>=film.dur-0.01)t=0;seek();if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setPlaying(!playing);};
   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
-    else if(e.key==='Tab'){const f=[x,pp,range,rp],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
-    else if((e.key===' '||e.key==='k')&&document.activeElement!==pp&&document.activeElement!==rp&&document.activeElement!==x){e.preventDefault();toggle();}};
+    else if(e.key==='Tab'){const f=[x,pp,range,snd,rp],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
+    else if((e.key===' '||e.key==='k')&&document.activeElement!==pp&&document.activeElement!==rp&&document.activeElement!==x&&document.activeElement!==snd){e.preventDefault();toggle();}};
   window.addEventListener('resize',fit);document.addEventListener('keydown',onKey,true);
-  x.onclick=close;pp.onclick=toggle;wrap.onclick=toggle;rp.onclick=()=>{if(!film)return;t=0;show();if(!playing)setPlaying(true);};
-  range.oninput=()=>{if(!film)return;t=range.value/1000*film.dur;film.draw(t);};
+  x.onclick=close;pp.onclick=toggle;wrap.onclick=toggle;rp.onclick=()=>{if(!film)return;t=0;takes={};seek();show();if(!playing)setPlaying(true);};
+  range.oninput=()=>{if(!film)return;t=range.value/1000*film.dur;film.draw(t);seek();};
+  snd.onclick=()=>setSound(!soundOn);
+  try{if(localStorage.getItem('sl-cf-sound')==='1')setSound(true);}catch(e){}
+  /* Swipe down to close, the same way as the photo viewer: the chart follows the finger and the page shows through;
+     past a sixth of the screen (or a quick flick) it leaves, otherwise it settles back. */
+  {let sy=0,sx=0,ly=0,lt=0,dy=0,vy=0,ax='none';
+    const look=d=>({t:'translateY('+d+'px) scale('+(1-Math.min(.08,Math.abs(d)/innerHeight*.2)).toFixed(4)+')',o:Math.max(.15,1-Math.abs(d)/(innerHeight*.55))});
+    const paint=d=>{const l=look(d);fig.style.transform=l.t;back.style.opacity=l.o;};
+    fig.addEventListener('touchstart',e=>{if(dead||e.touches.length!==1||e.target.closest('input,button')){ax='none';return;}const p=e.touches[0];sx=p.clientX;sy=ly=p.clientY;lt=e.timeStamp;ax='';dy=vy=0;},{passive:true});
+    fig.addEventListener('touchmove',e=>{if(ax==='none'||dead)return;const p=e.touches[0],mx=p.clientX-sx,my=p.clientY-sy;
+      if(!ax){if(Math.hypot(mx,my)<8)return;ax=Math.abs(my)>Math.abs(mx)&&my>0?'y':'none';if(ax==='none')return;fig.getAnimations().forEach(a=>a.finish());back.getAnimations().forEach(a=>a.finish());}
+      e.preventDefault();const dt=e.timeStamp-lt;if(dt>0)vy=.7*((p.clientY-ly)/dt)+.3*vy;ly=p.clientY;lt=e.timeStamp;dy=Math.max(0,my);paint(dy);},{passive:false});
+    const end=()=>{if(ax!=='y'){ax='none';return;}ax='none';const from=look(dy);fig.style.transform='';back.style.opacity='';
+      if(dy>innerHeight/6||(vy>.5&&dy>0)){cancelAnimationFrame(raf);playing=false;
+        if(reduced||!fig.animate){close();return;}
+        const left=innerHeight-dy+80,dur=Math.round(Math.min(280,Math.max(150,left/Math.max(vy,1.6))));
+        fig.animate([{transform:from.t},{transform:'translateY('+(innerHeight+80)+'px) scale(.92)'}],{duration:dur,easing:'cubic-bezier(.3,.6,.6,1)',fill:'forwards'});
+        const a=back.animate({opacity:[from.o,0]},{duration:dur,easing:'linear',fill:'forwards'});a.onfinish=close;}
+      else if(fig.animate){fig.animate([{transform:from.t},{transform:'none'}],{duration:300,easing:'cubic-bezier(.16,1,.3,1)'});back.animate({opacity:[from.o,1]},{duration:300,easing:'cubic-bezier(.16,1,.3,1)'});}};
+    fig.addEventListener('touchend',end);fig.addEventListener('touchcancel',end);}
   x.focus();
   try{
     let F;
@@ -5552,8 +5598,8 @@ const openChartFilm=async(key,data,division,opener)=>{
     ov.setAttribute('aria-label',F.title+', animated chart');
     film=cfMount(stage,F);try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]);}catch(e){}
     if(dead)return;
-    if(reduced){t=film.dur;show();setPlaying(false);}else{t=0;show();setPlaying(true);}
-  }catch(e){if(!dead){ctl.style.display='none';wrap.style.height='auto';wrap.innerHTML='<div class="slcf-msg">This animation could not be loaded. Check your connection and try again.</div>';}}
+    if(reduced){t=film.dur;show();seek();setPlaying(false);}else{t=0;seek();show();setPlaying(true);}
+  }catch(e){if(!dead){ctl.style.display='none';wrap.style.height='auto';wrap.onclick=null;wrap.innerHTML='<div class="slcf-msg">This animation could not be loaded. Check your connection and try again.</div>';}}
 };
 /* The small play button that sits beside a table heading */
 const ChartFilmBtn=({film,data,division,label})=>{
