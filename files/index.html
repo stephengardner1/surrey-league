@@ -5359,10 +5359,9 @@ const CF_CSS=`
 .slcf-back{position:absolute;inset:0;background:#fff}
 .slcf-fig{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:#fff;box-sizing:border-box}
 .slcf-ov.in{opacity:1}
-.slcf-x{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);width:44px;height:44px;border:0;background:none;color:#4c514a;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;border-radius:22px}
-.slcf-x:hover{color:#1d211d;background:#f3f4f2}
 .slcf-wrap{position:relative;flex:none;cursor:pointer}
-.slcf{position:absolute;left:0;top:0;width:432px;height:576px;overflow:hidden;background:#fff;color:#1d211d;font-family:"Public Sans",system-ui,sans-serif;font-size:16px;transform-origin:0 0;text-align:left;-webkit-user-select:none;user-select:none}
+.slcf{position:absolute;left:0;top:0;width:370px;height:550px;overflow:hidden;background:#fff;color:#1d211d;font-family:"Public Sans",system-ui,sans-serif;font-size:16px;transform-origin:0 0;text-align:left;-webkit-user-select:none;user-select:none}
+.slcf .in{position:absolute;left:-31px;top:-26px;width:432px;height:100%}
 .slcf .mast{position:absolute;left:47px;top:46px;height:24px;display:flex;align-items:center;white-space:nowrap}
 .slcf .mast .t{font-family:"Castoro Belgrave Titling",Georgia,serif;font-weight:600;font-size:18.5px;text-transform:uppercase;letter-spacing:-.01em}
 .slcf .mast img{width:18px;margin-left:8px;position:relative;top:-1.6px;display:block}
@@ -5389,9 +5388,7 @@ const CF_CSS=`
 .slcf .rows{position:absolute;left:0;top:0;z-index:1}
 .slcf .ranks{position:absolute;left:0;top:0;z-index:2}
 .slcf .row .n{position:absolute;font-family:"IBM Plex Mono",monospace;font-weight:400;font-size:12px;line-height:20px;color:#1d211d}
-.slcf .foot{position:absolute;left:47px;right:47px;bottom:38px;height:16px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#686e66;white-space:nowrap}
-.slcf .foot .sl{font-family:"Castoro Belgrave Titling",Georgia,serif;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:-.01em;color:#1d211d}
-.slcf-ctl{flex:none;display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 14px;box-sizing:border-box;font-family:"Public Sans",system-ui,sans-serif}
+.slcf-ctl{flex:none;display:flex;align-items:center;gap:4px;margin-top:6px;padding:0 8px;box-sizing:border-box;font-family:"Public Sans",system-ui,sans-serif}
 .slcf-ctl button{flex:none;width:44px;height:44px;border:0;background:none;color:#1d211d;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:22px}
 .slcf-ctl button:hover{background:#f3f4f2}
 .slcf-ctl button.off{color:#686e66}
@@ -5456,13 +5453,14 @@ const cfWinnersFilm=(data,division)=>{
   return{kind:'winners',mergeK:-1,title:division==='women'?'Women’s race winners':'Men’s race winners',since:seasons.length?cfYr(seasons[0]):'',steps,nS:seasons.length,N:15,BX:172,BMAX:144,TOP:120,labels:names,tb,ports};};
 
 /* Draws the film into `root` and returns {dur, draw(t)}. Stateless: draw(t) shows the chart exactly as it is t seconds in. */
-const cfMount=(root,F)=>{
-  const INTRO=0.9,OUTRO=3.8,D=0.42,RH=390/17,SPAN=1.8,LEAD=0.3,N=F.N;
+/* `room` is how tall the chart may be (in its own 370px-wide units): rows open up to fill a tall phone screen, and the chart is only as tall as it needs. */
+const cfMount=(root,F,room)=>{
+  const INTRO=0.9,OUTRO=3.8,D=0.42,SPAN=1.8,LEAD=0.3,N=F.N;
   const bez=(x1,y1,x2,y2)=>{const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by;return x=>{if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const f=((ax*t+bx)*t+cx)*t-x,d=(3*ax*t+2*bx)*t+cx;if(Math.abs(f)<1e-6)break;t-=f/d;}return((ay*t+by)*t+cy)*t;};};
   const move=bez(.65,0,.35,1),lerp=(a,b,f)=>a+(b-a)*f,cl=x=>Math.max(0,Math.min(1,x));
   const POS=F.steps.map(s=>s.pos),K=x=>{x=cl(x);return x*x*(3-2*x);},kern=(p,k)=>K((p-POS[k]+LEAD)/SPAN);
   const glide=(seq,p)=>{let v=seq[0];for(let k=0;k<seq.length-1;k++){const d=seq[k+1]-seq[k];if(d)v+=d*kern(p,k);}return v;};
-  root.innerHTML='<div class="mast"><span class="t">'+cfEsc(F.title)+'</span><img alt="" src="/trophy.svg?v=2"><span class="s">since '+F.since+'</span></div><div class="champ"></div><div class="ranks"></div><div class="rows"></div><div class="foot"><span class="sl">Surrey League</span><span>slarchive.org</span></div>';
+  root.innerHTML='<div class="in"><div class="mast"><span class="t">'+cfEsc(F.title)+'</span><img alt="" src="/trophy.svg?v=2"><span class="s">since '+F.since+'</span></div><div class="champ"></div><div class="ranks"></div><div class="rows"></div></div>';
   const tot={},reached={},ids=[],looks={},states=[{tot:{},rank:{},max:4,n:0}];
   /* ties: titles by who got there first; race winners by the site's own order (top 3s, then top 5s, top 10s...) */
   const cmp=(a,b)=>{if(tot[b]!==tot[a])return tot[b]-tot[a];if(F.kind==='winners'){const x=F.tb[a],y=F.tb[b];if(x&&y){for(let i=1;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];}else if(x)return -1;else if(y)return 1;}return reached[a]-reached[b];};
@@ -5473,6 +5471,8 @@ const cfMount=(root,F)=>{
   /* league titles: Hercules AC becomes Hercules Wimbledon in the merger season itself, not at the club's next title */
   if(F.mergeK>=0&&looks['H/W']&&looks['H/W'][0].c==='HAC')looks['H/W']=[looks['H/W'][0],{k:F.mergeK,c:'H/W'}];
   const maxSeq=states.map(s=>s.max),nSeq=states.map(s=>s.n),n=F.steps.length;
+  const nRows=Math.max(1,Math.min(N,ids.length)),RH=Math.max(390/17,Math.min(32,((room||0)+26-F.TOP-18)/nRows)),height=Math.ceil(F.TOP-26+nRows*RH+18);
+  root.style.height=height+'px';
   const tEnd=INTRO+(F.nS+SPAN-LEAD-1+0.2)*D,dur=tEnd+OUTRO;
   const rows=root.querySelector('.rows'),els={};
   ids.forEach(a=>{const L=looks[a].map(l=>({k:l.k,c:l.c,...cfLook(l.c)})),last=L[L.length-1],r=document.createElement('div');r.className='row';r.style.height=RH+'px';r.style.opacity=0;
@@ -5524,7 +5524,7 @@ const cfMount=(root,F)=>{
     const fade=(a,b)=>a===b?it(b,0):(a==null?'':'<span class="it" style="opacity:'+(1-rC).toFixed(3)+'">'+a+'</span>')+'<span class="it" style="opacity:'+rC.toFixed(3)+'">'+b+'</span>';
     ch.innerHTML='<div class="sn">'+String(st.y).split('').map((c,i)=>'<span class="dg"><span class="sz">'+c+'</span>'+roll(pvY?String(pvY.y)[i]:null,c)+'</span>').join('')+'</div>'
       +st.champs.map(w=>{const q=pv&&pv.champs.find(x=>x.l===w.l);return'<div class="cz"><span class="l">'+w.l+'</span><span class="rl">'+fade(q?cell(q):null,cell(w))+'</span></div>';}).join('');};
-  return{dur,draw,events};};
+  return{dur,draw,events,height};};
 
 /* The pop-up player. key: 'men' | 'women' | 'combined' (league titles) or 'winners' (race winners for the league on screen). */
 const openChartFilm=async(key,data,division,opener)=>{
@@ -5537,10 +5537,13 @@ const openChartFilm=async(key,data,division,opener)=>{
     mute:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h2.6L9.5 15V5L5.6 8z" fill="currentColor"/><path d="M12.8 8l4 4M16.8 8l-4 4"/></svg>',
     x:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg>'};
   const ov=document.createElement('div');ov.className='slcf-ov';ov.setAttribute('data-lightbox','');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
-  ov.innerHTML='<div class="slcf-back"></div><div class="slcf-fig"><button type="button" class="slcf-x" aria-label="Close animation">'+ic.x+'</button><div class="slcf-wrap"><div class="slcf" aria-hidden="true"></div></div><div class="slcf-ctl"><button type="button" class="pp" aria-label="Pause">'+ic.pause+'</button><input type="range" min="0" max="1000" value="0" aria-label="Position in animation"><button type="button" class="snd off" aria-pressed="false" aria-label="Sound">'+ic.mute+'</button><button type="button" class="rp" aria-label="Play again from the start">'+ic.replay+'</button></div></div>';
+  ov.innerHTML='<div class="slcf-back"></div><div class="slcf-fig"><div class="slcf-wrap"><div class="slcf" aria-hidden="true"></div></div><div class="slcf-ctl"><button type="button" class="pp" aria-label="Pause">'+ic.pause+'</button><input type="range" min="0" max="1000" value="0" aria-label="Position in animation"><button type="button" class="snd off" aria-pressed="false" aria-label="Sound">'+ic.mute+'</button><button type="button" class="rp" aria-label="Play again from the start">'+ic.replay+'</button><button type="button" class="slcf-x" aria-label="Close animation">'+ic.x+'</button></div></div>';
   document.body.appendChild(ov);const prevOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
   const wrap=ov.querySelector('.slcf-wrap'),stage=ov.querySelector('.slcf'),ctl=ov.querySelector('.slcf-ctl'),pp=ov.querySelector('.pp'),rp=ov.querySelector('.rp'),range=ov.querySelector('input'),x=ov.querySelector('.slcf-x'),snd=ov.querySelector('.snd'),fig=ov.querySelector('.slcf-fig'),back=ov.querySelector('.slcf-back');
-  const fit=()=>{const s=Math.max(.5,Math.min((window.innerWidth)/432,(window.innerHeight-78-(IS_APP?70:0))/576,1.75));wrap.style.width=ctl.style.width=(432*s)+'px';wrap.style.height=(576*s)+'px';stage.style.transform='scale('+s+')';};
+  /* The chart is not held to the Instagram shape here: it takes the full width of a phone and as much height as its rows need. */
+  let H=550;
+  const avail=()=>{const cs=getComputedStyle(fig);return Math.max(240,fig.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-56);};
+  const fit=()=>{const s=Math.max(.4,Math.min(window.innerWidth/370,avail()/H,1.6));wrap.style.width=(370*s)+'px';ctl.style.width=Math.min(window.innerWidth,Math.max(320,370*s))+'px';wrap.style.height=(H*s)+'px';stage.style.transform='scale('+s+')';};
   fit();requestAnimationFrame(()=>ov.classList.add('in'));
   let raf=0,dead=false,playing=false,t=0,last=0,film=null;
   /* Sound: off until the speaker button is tapped (the choice is remembered on this device). The clips load only then. */
@@ -5561,7 +5564,7 @@ const openChartFilm=async(key,data,division,opener)=>{
   const tick=now=>{if(dead||!playing)return;t+=Math.min(.1,(now-last)/1000);last=now;if(t>=film.dur){t=film.dur;show();setPlaying(false);return;}show();sounds();raf=requestAnimationFrame(tick);};
   const toggle=()=>{if(!film)return;if(!playing&&t>=film.dur-0.01)t=0;seek();if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setPlaying(!playing);};
   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
-    else if(e.key==='Tab'){const f=[x,pp,range,snd,rp],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
+    else if(e.key==='Tab'){const f=[pp,range,snd,rp,x],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
     else if((e.key===' '||e.key==='k')&&document.activeElement!==pp&&document.activeElement!==rp&&document.activeElement!==x&&document.activeElement!==snd){e.preventDefault();toggle();}};
   window.addEventListener('resize',fit);document.addEventListener('keydown',onKey,true);
   x.onclick=close;pp.onclick=toggle;wrap.onclick=toggle;rp.onclick=()=>{if(!film)return;t=0;takes={};seek();show();if(!playing)setPlaying(true);};
@@ -5596,7 +5599,7 @@ const openChartFilm=async(key,data,division,opener)=>{
     if(dead)return;
     if(!F.steps.length)throw new Error('nothing to show');
     ov.setAttribute('aria-label',F.title+', animated chart');
-    film=cfMount(stage,F);try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]);}catch(e){}
+    {const s0=Math.min(window.innerWidth/370,1.6,avail()/480);film=cfMount(stage,F,avail()/s0);H=film.height;fit();}try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]);}catch(e){}
     if(dead)return;
     if(reduced){t=film.dur;show();seek();setPlaying(false);}else{t=0;seek();show();setPlaying(true);}
   }catch(e){if(!dead){ctl.style.display='none';wrap.style.height='auto';wrap.onclick=null;wrap.innerHTML='<div class="slcf-msg">This animation could not be loaded. Check your connection and try again.</div>';}}
