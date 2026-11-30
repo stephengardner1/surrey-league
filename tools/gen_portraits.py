@@ -623,7 +623,7 @@ W = [
  ("olivia-stillman","HHH","Olivia Stillman",dict(skin=2,hair="ponytail",hair_colour="#2A1D18"),"near-black ponytail"),
  ("alex-gandee","BEL","Alex Gandee",dict(skin=1,hair="ponytail",hair_colour=SB),"strawberry-blonde ponytail"),
  ("billie-mcclosky","BEL","Billie McClosky",dict(skin=1,hair="ponytail",hair_colour=LB),"light brown ponytail"),
- ("lisa-bailey","STR","Lisa Bailey",dict(skin=2,hair="messyvolume",hair_colour="#DDBF86",brow_colour="#9A7A45"),"short, curly pale blonde hair"),
+ ("lisa-bailey","STR","Lisa Bailey",dict(skin=2,hair="wavybob",hair_colour="#E3C684",brow_colour="#9A7A45"),"jaw-length curly blonde bob with darker roots"),
  ("amy-clements","KEN","Amy Clements",dict(skin=1,hair="ponytail",hair_colour=DB),"dark brown ponytail"),
  ("bethanie-murray","THH","Bethanie Murray",dict(skin=1,hair="wavytie",hair_colour=DB),"dark brown flowing ponytail"),
  ("evie-warren","G&G","Evie Warren",dict(skin=1,hair="ponytail",hair_colour="#B08A55"),"dark blonde ponytail"),
@@ -2228,4 +2228,26 @@ save("katrina-robinson", nose(softbrows(eyes(figure("BEL", skin=1, hair="ponytai
 # Peter Adams (AFD 1971-2003), Nov 2026, from Ron Linstead's black-and-white photo in The Belgravian (June 1970, junior 1500m final, number 1):
 # neat side-swept dark-brown hair (colour from Steve), long face, high cheekbones, hooded eyes under the brows
 save("peter-adams", cheekbones(nose(brows(eyes(figure("AFD", skin=1, hair="fringe", hair_colour="#3A2620", brow_colour="#2A1D16", jaw="long"), "hooded", 0), 0, 0, 3), 1.05, 1.2), depth=1.2))
+# ---- Jaw-length curly bob, two-tone (Nov 2026, first used for Lisa Bailey) ----
+# Blonde all over with a smooth, slightly off-centre parted hairline; the darker root colour shows only as the parting and the wave lines.
+# The curls either side of the face are added by wavybob() so they sit over the ears.
+import re as _rwb
+def _mirx(d): return _rwb.sub(r'(-?\d+\.?\d*),(-?\d+\.?\d*)', lambda m: f"{200-float(m.group(1)):g},{m.group(2)}", d)
+def wavybob(kit, root="#9A7242", wide=3, streak=.55, tag="f", **kw):
+    """figure() with the wavy bob: hair_colour is the blonde of the lengths, root the darker tone of the parting and wave lines; wide flares the curls out."""
+    w = wide
+    HAIR["wavybob"] = ('<path d="M67,98 C64,88 61,82 60,74 C57,60 62,47 72,40 Q78,30 90,32 Q98,26 108,30 Q120,28 127,37 Q138,44 140,58 C143,68 141,80 138,88 L133,98 L132,86 C130,75 125,67 116,63.5 Q106,60 96,60.5 Q86,61 79,66 C73,70 69,78 68,86 Z"/>'
+      f'<path d="M95,60 Q95,46 100,34" fill="none" stroke="{root}" stroke-width="1.6" stroke-linecap="round"/>'
+      f'<g fill="none" stroke="{root}" stroke-opacity="{streak}" stroke-width="1.8" stroke-linecap="round"><path d="M88,56 Q82,48 74,51 Q68,54 65,63"/><path d="M88,45 Q80,39 72,46"/><path d="M104,55 Q112,47 122,51 Q130,55 134,65"/><path d="M106,43 Q116,37 127,45"/><path d="M114,61 Q123,59 130,70"/><path d="M82,62 Q74,62 70,72"/></g>')
+    HAIR_BACK["wavybob"] = f'<path d="M62,72 C58,46 80,32 100,32 C120,32 142,46 138,72 Q{152+w},76 {148+w},88 Q{160+w},96 {153+w},108 Q{164+w},118 {154+w},128 Q{162+w},140 {150+w},146 Q{148+w},158 {134+w*.5},154 Q128,160 122,150 L120,120 L80,120 L78,150 Q72,160 {66-w*.5},154 Q{52-w},158 {50-w},146 Q{38-w},140 {46-w},128 Q{36-w},118 {47-w},108 Q{40-w},96 {52-w},88 Q{48-w},76 62,72 Z"/>'
+    kw["hair"] = "wavybob"
+    s = figure(kit, tag=tag, **kw)
+    ends = HAIR_COL.get(kw.get("hair_colour"), kw.get("hair_colour"))
+    L = f"M69,84 Q60,82 57,91 Q{47-w},94 {50-w},106 Q{41-w},114 {48-w},125 Q{42-w},136 {52-w},143 Q{54-w*.5},154 66,151 Q74,150 73,140 Q70,128 71,114 Q68,98 69,84 Z"
+    marks = f"M{58-w*.5},96 Q{52-w*.5},104 {58-w*.5},110 Q{64-w*.5},116 {56-w*.5},124 M{54-w*.5},128 Q{50-w*.5},138 60,142 M64,100 Q60,108 65,114"
+    side = (f'<g fill="{ends}"><path d="{L}"/><path d="{_mirx(L)}"/></g><path d="{_mirx(L)}" fill="#8A5A2A" opacity=".3"/>'
+            f'<g fill="none" stroke="{root}" stroke-opacity="{streak}" stroke-width="1.5" stroke-linecap="round"><path d="{marks}"/><path d="{_mirx(marks)}"/></g>')
+    return _after_lids(warmshade(s), side)
+# Lisa Bailey (STR), redrawn Nov 2026 from Steve's photos: jaw-length curly bob flaring out at the sides, golden blonde with darker caramel roots
+save("lisa-bailey", wavybob("STR", **{k: v for k, v in _batch_kw("lisa-bailey")[1].items() if k != "hair"}))
 export_site()
