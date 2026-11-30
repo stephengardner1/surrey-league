@@ -836,3 +836,105 @@ function sidewaysScroller(el) {
   const sweep = () => { for (const img of document.images) if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) fix(img); };
   sweep(); setTimeout(sweep, 1500);
 })();
+
+// ---------- Portraits redrawn since this build ----------
+// The built-in copy holds every portrait as it looked when the app was built, so a portrait that
+// is redrawn later (new hair, a corrected club kit) would stay as the old drawing until the next
+// build. The site publishes a fingerprint of every portrait (portraits/versions.json). Compare it
+// with the copy built into this app, and load any portrait that has changed from slarchive.org
+// instead (kept on the phone, so it also shows with no signal). Builds from before the
+// fingerprints existed compare against portraits/versions-base.json.
+(function redrawnPortraits() {
+  if (window.__slRedrawn || !window.Capacitor?.isNativePlatform?.()) return;
+  window.__slRedrawn = true;
+  const site = (window.SL_CONFIG && window.SL_CONFIG.site) || 'https://slarchive.org';
+  const H = window.Capacitor?.Plugins?.CapacitorHttp;
+  if (!H) return;
+  const LIST = 'sl-redrawn', KEEP = 'sl-redrawn:';
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: (k) => { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  let stale = {}; // "athletes/lisa-bailey" -> current fingerprint
+  try { stale = JSON.parse(ls.get(LIST) || '{}') || {}; } catch (e) { stale = {}; }
+  const keyOf = (path) => { const m = /(?:^|\/)portraits\/((?:athletes|clubs)\/[^/?#]+)\.svg(?:[?#]|$)/.exec(path || ''); if (!m) return null; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } };
+  const texts = new Map(), blobs = new Map();
+  const text = (k) => {
+    if (!texts.has(k)) {
+      const v = stale[k];
+      let kept = null; try { kept = JSON.parse(ls.get(KEEP + k) || 'null'); } catch (e) {}
+      texts.set(k, kept && kept.v === v && kept.t ? Promise.resolve(kept.t)
+        : H.get({ url: `${site}/portraits/${k.split('/').map(encodeURIComponent).join('/')}.svg?v=${v}`, responseType: 'text' }).then((r) => {
+          if (r.status !== 200 || typeof r.data !== 'string' || r.data.indexOf('<svg') < 0) throw new Error('status ' + r.status);
+          ls.set(KEEP + k, JSON.stringify({ v, t: r.data }));
+          return r.data;
+        }).catch((e) => { texts.delete(k); throw e; }));
+    }
+    return texts.get(k);
+  };
+  const blob = (k) => {
+    if (!blobs.has(k)) blobs.set(k, text(k).then((t) => URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' }))).catch((e) => { blobs.delete(k); throw e; }));
+    return blobs.get(k);
+  };
+
+  // Portraits the page asks for as data (profile pages, the loader, small busts in tables)
+  const before = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const u = new URL(url, location.href);
+      const k = u.origin === location.origin && (!init || !init.method || init.method.toUpperCase() === 'GET') ? keyOf(u.pathname) : null;
+      if (k && stale[k]) return text(k).then((t) => new Response(t, { status: 200, headers: { 'Content-Type': 'image/svg+xml' } })).catch(() => before.call(window, input, init));
+    } catch (e) {}
+    return before.call(window, input, init);
+  };
+
+  // Portraits shown as plain pictures
+  const swap = (img) => {
+    const src = img.getAttribute('src') || '';
+    if (src.indexOf('portraits/') < 0 || /^(data|blob):/.test(src)) return;
+    let u; try { u = new URL(src, location.href); } catch (e) { return; }
+    if (u.origin !== location.origin && src.indexOf(site) !== 0) return;
+    const k = keyOf(u.pathname);
+    if (!k || !stale[k]) return;
+    blob(k).then((b) => { if (img.getAttribute('src') === src) { img.dataset.slPic = 'done'; img.src = b; } }).catch(() => {});
+  };
+  const sweep = () => { for (const img of document.images) swap(img); };
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === 'attributes') { if (m.target.tagName === 'IMG') swap(m.target); continue; }
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === 'IMG') swap(n); else if (n.querySelectorAll) for (const img of n.querySelectorAll('img')) swap(img);
+      }
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  sweep();
+
+  // Work out which portraits have changed: the site's fingerprints now, against this build's
+  const json = (s) => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
+  const builtIn = () => new Promise((res) => { // straight from the built-in files, never the site
+    try {
+      const x = new XMLHttpRequest();
+      x.open('GET', '/portraits/versions.json');
+      x.onload = () => res(x.status === 200 ? json(x.responseText) : null);
+      x.onerror = () => res(null);
+      x.send();
+    } catch (e) { res(null); }
+  });
+  const fromSite = (name) => H.get({ url: `${site}/portraits/${name}?app=${Date.now()}`, responseType: 'text', headers: { 'Cache-Control': 'no-cache' } })
+    .then((r) => (r.status !== 200 ? null : typeof r.data === 'string' ? json(r.data) : r.data && typeof r.data === 'object' ? r.data : null)).catch(() => null);
+  Promise.all([builtIn(), fromSite('versions.json')]).then(async ([built, now]) => {
+    if (!now) return; // no signal: keep using the last list
+    if (!built) built = await fromSite('versions-base.json');
+    if (!built) return;
+    const next = {};
+    for (const k of Object.keys(now)) if (built[k] && built[k] !== now[k]) next[k] = now[k];
+    const changed = JSON.stringify(next) !== JSON.stringify(stale);
+    stale = next;
+    ls.set(LIST, JSON.stringify(next));
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.indexOf(KEEP) === 0 && !next[key.slice(KEEP.length)]) ls.del(key); } } catch (e) {}
+    if (changed) { texts.clear(); blobs.clear(); sweep(); }
+  });
+})();
