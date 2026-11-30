@@ -120,3 +120,16 @@ print(len(tops), 'races with a portrait finisher')
 # club GOAT ranks for the link-preview description
 import subprocess, sys
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_goat_ranks.py')], check=False)
+
+# Fingerprint of every portrait file, so the apps can tell which of their built-in portraits have since been redrawn
+# (files/portraits/versions.json; the apps compare it with the copy built into them and fetch the changed ones from the site).
+import hashlib as _hl
+def _blob(path):
+    b = open(path, 'rb').read()
+    return _hl.sha1(b'blob %d\0' % len(b) + b).hexdigest()[:8]
+_v = {}
+for _kind in ('athletes', 'clubs'):
+    for _f in sorted(os.listdir(os.path.join(P, _kind))):
+        if _f.endswith('.svg'): _v[_kind + '/' + _f[:-4]] = _blob(os.path.join(P, _kind, _f))
+json.dump(_v, open(os.path.join(P, 'versions.json'), 'w'), separators=(',', ':'), sort_keys=True)
+print(len(_v), 'portrait fingerprints')

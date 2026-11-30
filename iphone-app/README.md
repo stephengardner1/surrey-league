@@ -25,6 +25,9 @@ The app updates itself from slarchive.org:
   from the next one. Pushing a change to `app-src/app.js`, `app-src/app.css` or `notifier/compose.mjs`
   publishes it to `files/app/` automatically (GitHub Action "Publish app layer").
 
+- **Redrawn portraits** (and club runners in a corrected kit) are spotted by comparing `files/portraits/versions.json`
+  (rebuilt by `tools/build_og.py`) with the copy built into the app, and loaded from the site.
+
 A new version (`./ship.sh`) is only needed for changes to `app-src/early.js`, `app-src/config.js`,
 the iOS project (`ios/`: notification pictures, icon, plugins) or `capacitor.config.json`.
 
