@@ -24,7 +24,7 @@ KITS = {
     "DUL": ("#dc2626", '<rect x="0" y="7" width="20" height="1.9" fill="#2563eb"/><rect x="0" y="10.1" width="20" height="1.9" fill="#2563eb"/>', "#EDD9D3"),
     "C/C": ("#ffffff", '<rect x="0" y="10" width="20" height="10" fill="#1e3a8a"/><rect x="0" y="9" width="20" height="2" fill="#228b22"/>', "#D6DEE6"),
     "RAN": ("#1E2D5E", '<rect x="0" y="7.7" width="20" height="1.1" fill="#3B74D1"/><rect x="0" y="8.8" width="20" height="1.4" fill="#F2C14E"/><rect x="0" y="10.2" width="20" height="1.1" fill="#E39A35"/>', "#D3DCE8"),
-    "STR": ("#E9B83C", '<rect x="0" y="8.2" width="20" height="0.9" fill="#1a1a1a"/><rect x="0" y="9.1" width="20" height="2.2" fill="#2E6B3A"/><rect x="0" y="11.3" width="20" height="0.9" fill="#1a1a1a"/>', "#F1E6C6"),
+    "STR": ("#F2B441", '<rect x="0" y="8.0" width="20" height="1.2" fill="#2A5F5E"/><rect x="0" y="9.7" width="20" height="1.2" fill="#1a1a1a"/><rect x="0" y="11.4" width="20" height="1.2" fill="#2A5F5E"/>', "#F1E6C6"),
     "WOK": ("#ff6600", '<rect x="0" y="8" width="20" height="3" fill="#32CD32"/>', "#F2DFCF"),
     "FUL": ("#ffffff", "".join(f'<rect x="0" y="{y}" width="20" height="3" fill="#1a1a1a"/>' for y in (0, 6, 12, 18)), "#DFE2E6"),
     "FOT": ("#000000", '<rect x="0" y="0" width="20" height="6" fill="#fff"/><rect x="0" y="6" width="20" height="4" fill="#f4c430"/>', "#E6E3D6"),
