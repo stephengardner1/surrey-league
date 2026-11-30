@@ -5526,9 +5526,21 @@ const cfMount=(root,F,room)=>{
       +st.champs.map(w=>{const q=pv&&pv.champs.find(x=>x.l===w.l);return'<div class="cz"><span class="l">'+w.l+'</span><span class="rl">'+fade(q?cell(q):null,cell(w))+'</span></div>';}).join('');};
   return{dur,draw,events,height};};
 
+/* Each chart has its own address, slarchive.org/chart/<name>, which opens the site with that chart playing.
+   Opening a chart from its play button puts that address in the address bar; closing it goes back to the page underneath. */
+const CF_SLUGS={'men-titles':{key:'men',division:'men'},'women-titles':{key:'women',division:'women'},'combined-titles':{key:'combined',division:null},'men-race-winners':{key:'winners',division:'men'},'women-race-winners':{key:'winners',division:'women'}};
+const cfUrlKey=()=>{const m=window.location.pathname.match(/^\/chart\/([a-z-]+)\/?$/i);return m&&CF_SLUGS[m[1].toLowerCase()]||null;};
+const cfSlug=(key,division)=>key==='winners'?division+'-race-winners':key+'-titles';
+const CF_CTX={data:null,division:'men'};
+/* keeps the screen in step with the address: opens the chart when the address is a chart's, closes it when it no longer is (Back button) */
+const cfSync=()=>{const k=cfUrlKey(),open=document.querySelector('.slcf-ov');
+  if(k){if(!open&&CF_CTX.data&&(!k.division||k.division===CF_CTX.division))openChartFilm(k.key,CF_CTX.data,CF_CTX.division,null,true);}
+  else if(open&&open._close)open._close(true);};
+window.addEventListener('popstate',()=>setTimeout(cfSync,0));
 /* The pop-up player. key: 'men' | 'women' | 'combined' (league titles) or 'winners' (race winners for the league on screen). */
-const openChartFilm=async(key,data,division,opener)=>{
+const openChartFilm=async(key,data,division,opener,fromUrl)=>{
   if(document.querySelector('.slcf-ov'))return;
+  let pushed=false;try{if(!fromUrl){window.history.pushState({sl:1,slChart:1},'','/chart/'+cfSlug(key,division));pushed=true;}}catch(e){}
   if(!document.getElementById('slcf-css')){const s=document.createElement('style');s.id='slcf-css';s.textContent=CF_CSS;document.head.appendChild(s);}
   const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ic={play:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg>',pause:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" fill="currentColor"/></svg>',
@@ -5558,7 +5570,8 @@ const openChartFilm=async(key,data,division,opener)=>{
     if(!on)return;try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();}if(actx.state==='suspended')actx.resume().catch(()=>{});await loadSfx();if(film)seek();}catch(e){soundOn=false;snd.innerHTML=ic.mute;snd.classList.add('off');snd.setAttribute('aria-pressed','false');}};
   const fire=(type,delay)=>{const s=sfx&&sfx[type];if(!s||!s.bufs.length||!actx)return;const i=(takes[type]=(takes[type]||0)+1)-1,src=actx.createBufferSource(),g=actx.createGain();src.buffer=s.bufs[i%s.bufs.length];g.gain.value=s.gain;src.connect(g);g.connect(actx.destination);src.start(actx.currentTime+Math.max(0,delay));};
   const sounds=()=>{if(!film)return;const ev=film.events;while(ptr<ev.length&&ev[ptr].t<=t+0.1){const e=ev[ptr++];if(soundOn&&sfx&&e.t>=t-0.05)fire(e.type,e.t-t);}};
-  const close=()=>{if(dead)return;dead=true;cancelAnimationFrame(raf);try{actx&&actx.close();}catch(e){}window.removeEventListener('resize',fit);document.removeEventListener('keydown',onKey,true);document.body.style.overflow=prevOverflow;ov.remove();try{opener&&opener.focus();}catch(e){}};
+  const close=viaBack=>{if(dead)return;dead=true;cancelAnimationFrame(raf);try{actx&&actx.close();}catch(e){}
+    try{if(viaBack!==true){if(pushed)window.history.back();else if(cfUrlKey())window.history.replaceState({sl:1},'',division==='women'?'/#women':'/');}}catch(e){}window.removeEventListener('resize',fit);document.removeEventListener('keydown',onKey,true);document.body.style.overflow=prevOverflow;ov.remove();try{opener&&opener.focus();}catch(e){}};
   const setPlaying=on=>{playing=on;pp.innerHTML=on?ic.pause:ic.play;pp.setAttribute('aria-label',on?'Pause':'Play');if(on){last=performance.now();raf=requestAnimationFrame(tick);}else cancelAnimationFrame(raf);};
   const show=()=>{film.draw(t);range.value=Math.round(t/film.dur*1000);};
   const tick=now=>{if(dead||!playing)return;t+=Math.min(.1,(now-last)/1000);last=now;if(t>=film.dur){t=film.dur;show();setPlaying(false);return;}show();sounds();raf=requestAnimationFrame(tick);};
@@ -5567,7 +5580,7 @@ const openChartFilm=async(key,data,division,opener)=>{
     else if(e.key==='Tab'){const f=[pp,range,snd,rp,x],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
     else if((e.key===' '||e.key==='k')&&document.activeElement!==pp&&document.activeElement!==rp&&document.activeElement!==x&&document.activeElement!==snd){e.preventDefault();toggle();}};
   window.addEventListener('resize',fit);document.addEventListener('keydown',onKey,true);
-  x.onclick=close;pp.onclick=toggle;wrap.onclick=toggle;rp.onclick=()=>{if(!film)return;t=0;takes={};seek();show();if(!playing)setPlaying(true);};
+  ov._close=close;x.onclick=()=>close();pp.onclick=toggle;wrap.onclick=toggle;rp.onclick=()=>{if(!film)return;t=0;takes={};seek();show();if(!playing)setPlaying(true);};
   range.oninput=()=>{if(!film)return;t=range.value/1000*film.dur;film.draw(t);seek();};
   snd.onclick=()=>setSound(!soundOn);
   try{if(localStorage.getItem('sl-cf-sound')==='1')setSound(true);}catch(e){}
@@ -5585,7 +5598,7 @@ const openChartFilm=async(key,data,division,opener)=>{
         if(reduced||!fig.animate){close();return;}
         const left=innerHeight-dy+80,dur=Math.round(Math.min(280,Math.max(150,left/Math.max(vy,1.6))));
         fig.animate([{transform:from.t},{transform:'translateY('+(innerHeight+80)+'px) scale(.92)'}],{duration:dur,easing:'cubic-bezier(.3,.6,.6,1)',fill:'forwards'});
-        const a=back.animate({opacity:[from.o,0]},{duration:dur,easing:'linear',fill:'forwards'});a.onfinish=close;}
+        const a=back.animate({opacity:[from.o,0]},{duration:dur,easing:'linear',fill:'forwards'});a.onfinish=()=>close();}
       else if(fig.animate){fig.animate([{transform:from.t},{transform:'none'}],{duration:300,easing:'cubic-bezier(.16,1,.3,1)'});back.animate({opacity:[from.o,1]},{duration:300,easing:'cubic-bezier(.16,1,.3,1)'});}};
     fig.addEventListener('touchend',end);fig.addEventListener('touchcancel',end);}
   x.focus();
@@ -6028,7 +6041,7 @@ const nameToSlug=(n)=>n?.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g
 const slugToName=(s,athletes)=>{if(!s)return null;const slug=s.toLowerCase();const match=athletes?.find(a=>nameToSlug(a.name)===slug);return match?.name||s.replace(/-/g,' ');};
 
 // Athlete pages have real paths (/athlete/<slug>, /women/athlete/<slug>) so links shared on social/WhatsApp get their own preview
-const athletePathRoute=()=>{if(/^\/analysis\/?$/i.test(window.location.pathname))return 'analysis';const m=window.location.pathname.match(/^\/(women\/)?athlete\/([^\/]+)\/?$/i);if(m)return (m[1]?'women/':'')+'athlete/'+decodeURIComponent(m[2]).replace(/-poster$/i,'');const r=window.location.pathname.match(/^\/(women\/)?race\/(\d{4}-\d+(?:\/form-guide|\/compare)?)\/?$/i);return r?((r[1]?'women/':'')+'race/'+r[2]):null;};  /* path addresses: /athlete/<slug> and /race/<season>-<match>, so link previews can describe them */
+const athletePathRoute=()=>{if(/^\/analysis\/?$/i.test(window.location.pathname))return 'analysis';const cf=window.location.pathname.match(/^\/chart\/([a-z-]+)\/?$/i);if(cf)return (/^women-/i.test(cf[1])?'women/':'')+'chart/'+cf[1].toLowerCase(); /* /chart/<name>: an animated chart, opened over the home page */const m=window.location.pathname.match(/^\/(women\/)?athlete\/([^\/]+)\/?$/i);if(m)return (m[1]?'women/':'')+'athlete/'+decodeURIComponent(m[2]).replace(/-poster$/i,'');const r=window.location.pathname.match(/^\/(women\/)?race\/(\d{4}-\d+(?:\/form-guide|\/compare)?)\/?$/i);return r?((r[1]?'women/':'')+'race/'+r[2]):null;};  /* path addresses: /athlete/<slug> and /race/<season>-<match>, so link previews can describe them */
 /* the opened, downloadable sticker has its own address: /athlete/<slug>-poster (and /women/athlete/<slug>-poster) */
 const isPosterUrl=()=>/^\/(women\/)?athlete\/[^\/]+-poster\/?$/i.test(window.location.pathname);
 (()=>{const m=window.location.hash.match(/^#(women\/)?(athlete|race)\/(.+)$/i);if(m)window.history.replaceState(null,'',(m[1]?'/women':'')+'/'+m[2].toLowerCase()+'/'+m[3]);})();  /* old #athlete/ and #race/ links move to their path address */
@@ -6057,6 +6070,7 @@ const parseUrlParams=(athletes)=>{
     case'chartroom':return{type:'chartroom',division};
     case'origin':return{type:'origin',division};
     case'analysis':return{type:'analysis',division};
+    case'chart':return{type:'home',division};
     default:return{type:'home',division};
   }
 };
@@ -6066,6 +6080,7 @@ const seasonFix=(parsed,D)=>parsed.type==='home'&&parsed.urlSeason&&D&&!D.season
 /* a race address with no such race (e.g. a women's fixture before the women's league began): that season's page if it exists, else the latest */
 const raceMissView=(parsed,D)=>({type:'home',urlSeason:D?.seasons?.includes(parsed.raceKey.season)?parsed.raceKey.season:undefined});
 const updateUrl=(view,division='men')=>{
+  if(view.type==='home'&&!view.urlSeason&&cfUrlKey())return;  /* an animated chart's own address (/chart/...) stays while the chart is open over the home page */
   const prefix=division==='women'?'#women':'#';
   const sep=division==='women'?'/':'';
   let hash='';
@@ -7061,6 +7076,8 @@ function App(){
   
   // Get current data based on division
   const data=division==='women'?womenData:menData;
+  CF_CTX.data=data;CF_CTX.division=division;
+  useEffect(()=>{cfSync();},[data,division]);  /* a /chart/... address opens its animated chart once the results have loaded */
   const divisionConfig=DIVISIONS[division];
   
   // Opening a different page (athlete, club, race, list...) starts at the top, not wherever the last page was scrolled to.

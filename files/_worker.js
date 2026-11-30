@@ -279,6 +279,36 @@ export default {
         return env.ASSETS.fetch(new Request(url.origin + '/'));
       }
     }
+    // the animated charts (/chart/<name>): the normal site, which opens the chart, with the chart's own title and link preview
+    const cm = url.pathname.match(/^\/chart\/([a-z-]+)\/?$/i);
+    const CHARTS = {
+      'men-titles': ['Men\u2019s league titles', 'Every Surrey League men\u2019s Division 1 title since 1962, club by club, as an animated chart.'],
+      'women-titles': ['Women\u2019s league titles', 'Every Surrey League women\u2019s Division 1 title since 1979, club by club, as an animated chart.'],
+      'combined-titles': ['Combined league titles', 'Every Surrey League Division 1 title, men\u2019s and women\u2019s, club by club, as an animated chart.'],
+      'men-race-winners': ['Men\u2019s race winners', 'The all-time Surrey League men\u2019s race winners, race by race since 1962, as an animated chart.'],
+      'women-race-winners': ['Women\u2019s race winners', 'The all-time Surrey League women\u2019s race winners, race by race since 1979, as an animated chart.'],
+    };
+    if (cm && CHARTS[cm[1].toLowerCase()] && (request.method === 'GET' || request.method === 'HEAD')) {
+      try {
+        const slug = cm[1].toLowerCase();
+        const page = await env.ASSETS.fetch(new Request(url.origin + '/'));
+        const title = `${CHARTS[slug][0]} | ${SITE_TITLE}`;
+        const desc = CHARTS[slug][1];
+        const setContent = v => ({ element(el) { el.setAttribute('content', v); } });
+        const res = new HTMLRewriter()
+          .on('title', { element(el) { el.setInnerContent(title); } })
+          .on('meta[property="og:title"]', setContent(title))
+          .on('meta[property="og:description"]', setContent(desc))
+          .on('meta[name="description"]', setContent(desc))
+          .on('meta[property="og:url"]', setContent(SITE + '/chart/' + slug))
+          .transform(page);
+        const out = new Response(res.body, res);
+        out.headers.set('Cache-Control', 'public, max-age=300');
+        return out;
+      } catch (e) {
+        return env.ASSETS.fetch(new Request(url.origin + '/'));
+      }
+    }
     if (/^\/analysis\/?$/i.test(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
       // the field depth analysis page: the normal site, with its own title and link preview
       try {
