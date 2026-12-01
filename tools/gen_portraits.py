@@ -29,7 +29,7 @@ KITS = {
     "FUL": ("#ffffff", "".join(f'<rect x="0" y="{y}" width="20" height="3" fill="#1a1a1a"/>' for y in (0, 6, 12, 18)), "#DFE2E6"),
     "FOT": ("#000000", '<rect x="0" y="0" width="20" height="6" fill="#fff"/><rect x="0" y="6" width="20" height="4" fill="#f4c430"/>', "#E6E3D6"),
     "W/W": ("#1a1a1a", '<rect x="0" y="8" width="20" height="4" fill="#dc2626"/>', "#E6DCDC"),
-    "REI": ("#dc2626", '<polygon points="0,0 1.8,0 20,18.2 20,20 18.2,20 0,1.8" fill="#87CEEB"/>', "#EDD9D3"),
+    "REI": ("#D8202F", '<polygon points="0,0.6 0,3.0 20,23.0 20,20.6" fill="#2440B0"/><polygon points="0,3.0 0,5.3999999999999995 20,25.4 20,23.0" fill="#8EC1EA"/>', "#EDD9D3"),  # Reigate Priory: royal and light blue sash of equal widths (Dec 2026, from the club kit)
 
     "SLH": ("#ffffff", '<rect x="13" y="0" width="4" height="20" fill="#800020"/>', "#E6DCDE"),
     "THH": ("#ffffff", '<g stroke="#1a1a1a" stroke-width="1.1" stroke-linecap="butt"><line x1="6.5" y1="4" x2="13.5" y2="12"/><line x1="13.5" y1="4" x2="6.5" y2="12"/></g>', "#DCE2E6"),
