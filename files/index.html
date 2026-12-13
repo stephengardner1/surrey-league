@@ -4,6 +4,42 @@
   <meta charset="UTF-8">
 <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The results are needed by every page, so the browser starts fetching them straight away, alongside everything else. -->
+  <link rel="preload" href="/data.json" as="fetch" crossorigin>
+  <!-- INSTANT HOMEPAGE (Dec 2026). A ready-made copy of the homepage (files/home-snap/, rebuilt automatically by
+       tools/home-snapshot whenever results change) is drawn at once on slarchive.org/ while the full site loads behind it,
+       then the real page quietly takes its place. Everything to do with it carries the name "snap".
+       To switch it off, set SNAP_ON to false: the site then loads exactly as it did before, with the blinking card.
+       (This must stay below the viewport line above: a phone only knows its own width once it has read that.) -->
+  <script id="snap-boot">
+  (function(){var SNAP_ON=true,V=1;window.__slSnap='off';
+    /* two copies: phones, and everything from tablet width up (the page's own 768px break; the same limit as tools/home-snapshot/build.mjs) */
+    window.__slSnapSize=function(){try{return matchMedia('(min-width:768px)').matches?'desk':'phone';}catch(e){return 'phone';}};
+    try{
+      if(!SNAP_ON||window.__slNoSnap)return;
+      if(location.pathname!=='/'||location.hash)return;                                   /* the homepage only */
+      if(location.search&&!/^\?((utm_\w+|fbclid|gclid|igshid)=[^&]*&?)*$/.test(location.search))return;
+      if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())return;  /* not in the phone app, which has its own layout */
+      try{if(sessionStorage.getItem('sl-justin-demo')==='1')return;}catch(e){}
+      if(!window.fetch||!window.Promise||!window.Intl)return;
+      var kind=window.__slSnapSize();
+      window.__slSnap='pending';window.__slSnapKind=kind;
+      window.__slSnapP=fetch('/home-snap/'+kind+'.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){
+        if(c.v!==V||!c.html||!c.css)throw 0;
+        /* Race days: results arrive minute by minute, so the copy stands aside from a fixture's date
+           until a copy that includes its results has been built. */
+        var day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
+        for(var i=0;i<(c.hold||[]).length;i++){var d=c.hold[i];if(day>=d&&day<=new Date(Date.parse(d)+3*864e5).toISOString().slice(0,10))throw 0;}
+        return c;});
+      window.__slSnapP['catch'](function(){});   /* a missing or held-back copy is not an error: the site just loads as before */
+    }catch(e){window.__slSnap='off';}
+  })();
+  </script>
+  <style id="snap-style">
+    /* while the copy is showing, the real page is laid out underneath it, unseen, ready to take over */
+    html.snap #root{position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none}
+    html.snap #home-snap [role="link"],html.snap #home-snap button,html.snap #home-snap a{cursor:progress}
+  </style>
   <title>Surrey League compendium</title>
   <meta property="og:title" content="Surrey League compendium">
   <meta property="og:description" content="The unofficial archive of the Surrey Cross Country League, the world's greatest cross country competition. Every race, result, club and athlete since 1962.">
@@ -195,12 +231,8 @@
     button:focus:not(:focus-visible){outline:none}
     .tabular-nums,.font-mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
   </style>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <!-- COLOUR: greenish "cross-country" greys replace Tailwind's cool greys (Oct 2026). To revert: delete this script and swap the hexes back. -->
-  <script>tailwind.config={theme:{extend:{colors:{gray:{"50": "#f6f7f5", "100": "#f3f4f2", "200": "#dfe2dd", "300": "#c9ccc7", "400": "#9ba099", "500": "#686e66", "600": "#4c514a", "700": "#3c403a", "800": "#2b2e2a", "900": "#1d211d", "950": "#121412"}}}}}</script>
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js"></script>
+  <!-- The helper libraries (Tailwind, React, Babel) used to load here. They now load at the top of the body,
+       after the instant homepage copy, so they no longer hold up the first draw. -->
   <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.loading{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;flex-direction:column;gap:16px}[data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#2b2e2a;color:#fff;padding:4px 8px;border-radius:4px;font-size:11px;white-space:nowrap;z-index:50;margin-top:4px;font-weight:normal;text-transform:none}@keyframes vest-cycle{0%,16%{opacity:1}17%,100%{opacity:0}}@media (max-width:767px){input[type=text],input[type=search],input[type=url],input[type=email],input:not([type]),textarea,select{font-size:16px!important}}</style>
 <style id="motion">
 /* Motion, borrowed from the Lara app's rules (lara/motion-and-ui.md): calm, quick and quiet.
@@ -902,7 +934,45 @@ html.in-app thead th>.tap44::after{left:0;right:0;top:50%;bottom:auto;height:44p
 </style>
 </head>
 <body>
-<div id="root"><div class="loading">Loading...</div></div>
+<!-- INSTANT HOMEPAGE: the ready-made copy is put in here (see snap-boot at the top of this file) -->
+<div id="home-snap" aria-busy="true"></div>
+<script id="snap-show">
+(function(){var host=document.getElementById('home-snap'),root=document.documentElement;
+  if(window.__slSnap!=='pending'){host.parentNode.removeChild(host);return;}
+  /* on phones, full club names where the table has room, codes where it doesn't (the same rule as the real page) */
+  function fit(){if(window.innerWidth>=768)return;var ts=host.querySelectorAll('table');
+    for(var i=0;i<ts.length;i++){var t=ts[i];if(!t.querySelector('.cn-full'))continue;t.setAttribute('data-cn','full');if(t.offsetWidth>t.parentElement.clientWidth+1)t.setAttribute('data-cn','code');}}
+  /* from tablet width up, the season photo is cropped so the right column ends level with the punditry (the same sum as fitPhoto and EyeImg in the real page) */
+  function photo(){var q=function(k){return host.querySelector('[data-fit="'+k+'"]');},f=q('fig'),a=q('stand'),r=q('right'),p=q('pundit'),im=f&&f.querySelector('img[data-pos]');
+    if(!im||!a||!r||!p||!f.offsetHeight||!a.offsetHeight||!r.offsetHeight)return;
+    var h=Math.round(Math.max(Math.max(150,f.offsetWidth/2),Math.min(420,a.offsetHeight+p.offsetHeight-(r.offsetHeight-f.offsetHeight)-16)));im.style.height=h+'px';
+    var nw=+im.getAttribute('data-nw'),nh=+im.getAttribute('data-nh'),pos=(im.getAttribute('data-pos')||'50% 30%').split(' ');if(!nw||!nh||!im.clientWidth)return;
+    var v=im.clientHeight/(nh*Math.max(im.clientWidth/nw,im.clientHeight/nh)),e=parseFloat(pos[1])/100,py=v>=.999?50:Math.max(0,Math.min(100,(e-v/3)/(1-v)*100));im.style.objectPosition=pos[0]+' '+py.toFixed(1)+'%';}
+  window.__slSnapP.then(function(c){
+    if(window.__slSnap!=='pending'){if(host.parentNode)host.parentNode.removeChild(host);return;}   /* the full site got there first */
+    if(window.__slSnapKind!==window.__slSnapSize()){window.__slSnap='off';host.parentNode.removeChild(host);return;}   /* the screen isn't the shape we fetched for */
+    var st=document.createElement('style');st.id='home-snap-css';st.textContent=c.css;document.head.appendChild(st);
+    host.innerHTML=c.html;root.classList.add('snap');window.__slSnap='shown';
+    fit();photo();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(window.__slSnap==='shown'){fit();photo();}});
+    /* A tap on the copy is remembered and passed to the real page the moment it takes over.
+       Links that open elsewhere (photo credits and so on) work straight away. */
+    host.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a[href]');
+      if(a&&(a.target==='_blank'||a.host!==location.host))return;
+      e.preventDefault();
+      var path=[],n=e.target;while(n&&n!==host){var p=n.parentNode;if(!p)return;path.unshift(Array.prototype.indexOf.call(p.children,n));n=p;}
+      window.__slSnapTap={path:path,tag:e.target.tagName,text:(e.target.textContent||'').replace(/\s+/g,' ').trim().slice(0,80)};
+    },true);
+  })['catch'](function(){if(window.__slSnap==='pending')window.__slSnap='off';if(host.parentNode)host.parentNode.removeChild(host);});
+})();
+</script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- COLOUR: greenish "cross-country" greys replace Tailwind's cool greys (Oct 2026). To revert: delete this script and swap the hexes back. -->
+  <script>tailwind.config={theme:{extend:{colors:{gray:{"50": "#f6f7f5", "100": "#f3f4f2", "200": "#dfe2dd", "300": "#c9ccc7", "400": "#9ba099", "500": "#686e66", "600": "#4c514a", "700": "#3c403a", "800": "#2b2e2a", "900": "#1d211d", "950": "#121412"}}}}}</script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js"></script>
+<div id="root"><div class="loading" role="status"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Loading</span></div></div>
 <script type="text/babel">
 /*
  * SURREY LEAGUE SCORING SYSTEM & DATA FORMAT
@@ -2016,7 +2086,7 @@ const EyeImg=({pos,style,onLoad,...rest})=>{
     const v=im.clientHeight/(im.naturalHeight*Math.max(im.clientWidth/im.naturalWidth,im.clientHeight/im.naturalHeight)); // share of the photo's height the crop shows
     const py=v>=.999?50:Math.max(0,Math.min(100,(e-v/3)/(1-v)*100));setOp(`${x} ${py.toFixed(1)}%`);};
   useEffect(()=>{place();const im=ref.current;if(!im||!window.ResizeObserver)return;const ro=new ResizeObserver(place);ro.observe(im);return()=>ro.disconnect();},[pos,rest.src]);
-  return<img ref={ref} onLoad={e=>{place();onLoad&&onLoad(e);}} {...rest} style={{...(style||{}),objectPosition:op}}/>;
+  return<img ref={ref} data-pos={pos} onLoad={e=>{place();onLoad&&onLoad(e);}} {...rest} style={{...(style||{}),objectPosition:op}}/>;
 };
 const RACE_PHOTOS={
   '1964/65|1':[{src:'photos/races/1964-65-m1-wimbledon.jpg',thumbPos:'50% 18%',widePos:'50% 18%',caption:'Geoff North (10) leads Mick Gowan (110), Les Presland (211) and John Thresher (3) on Wimbledon Common.',credit:'Photo: P. Pepe',source:"Alan Mead's Belgrave Harriers history",href:'https://www.belgraveharriers.info/1938-1987'}],
@@ -5634,7 +5704,8 @@ const HomeView=({setView:setViewReal,data,initialSeason,division='men',divisionC
   const[photoOpen,setPhotoOpen]=useState(false);const[creditInk,setCreditInk]=useState({color:'#fff',bg:'rgba(0,0,0,.45)'});const creditRef=useRef(null);useEffect(()=>setPhotoOpen(false),[season,division]);
   const isDesktop=(()=>{try{return window.matchMedia('(min-width: 768px)').matches;}catch(e){return false;}})();
   const standRef=useRef(null),rightRef=useRef(null),punditRef=useRef(null),figRef=useRef(null);const[photoH,setPhotoH]=useState(260);
-  /* crop the photo's height so the right column ends level with the punditry under the table (within sensible limits) */
+  /* crop the photo's height so the right column ends level with the punditry under the table (within sensible limits).
+     The instant-homepage copy does the same sum before this page has started (photo() in snap-show, using the data-fit marks): keep the two in step. */
   const fitPhoto=()=>{const L=standRef.current?.offsetHeight,P=punditRef.current?.offsetHeight,R=rightRef.current?.offsetHeight,F=figRef.current?.offsetHeight;if(!L||!R||P==null||F==null)return;
     const W=figRef.current?.offsetWidth||0;const h=Math.round(Math.max(Math.max(150,W/2),Math.min(420,L+P-(R-F)-16)));  /* never squatter than 2:1 */setPhotoH(x=>Math.abs(x-h)>2?h:x);};
   React.useLayoutEffect(()=>{if(sPhoto)fitPhoto();},[season,division,sPhoto]);
@@ -5925,15 +5996,15 @@ const HomeView=({setView:setViewReal,data,initialSeason,division='men',divisionC
       {IS_APP?<div className="app-strip"><DivisionToggle division={division} setDivision={v=>DIV.set&&DIV.set(v)}/><SeasonSelector season={season} setSeason={setSeason} seasons={data.seasons} ghost={ghost} noSwipe={SWIPE_SEASONS}/></div>:<div className="sl-season-strip flex items-center gap-2 mb-4"><SeasonSelector season={season} setSeason={setSeason} seasons={data.seasons} ghost={ghost} noSwipe={SWIPE_SEASONS}/></div>}
       {sPhoto?<div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-y-0 items-start md:[grid-template-rows:auto_1fr]">
         {/* desktop with a season photo: punditry under the table, and the photo under the Mitchell Cup cropped to end level with it */}
-        <div ref={standRef} className="overflow-hidden md:col-start-1 md:row-start-1">{StandingsTable()}</div>
-        <div ref={rightRef} className="md:col-start-2 md:row-start-1 md:row-span-2"><FixturesTable/><IndividualsTable/>
-          <figure ref={figRef} className="hidden md:block mt-4 relative group">
+        <div ref={standRef} data-fit="stand" className="overflow-hidden md:col-start-1 md:row-start-1">{StandingsTable()}</div>
+        <div ref={rightRef} data-fit="right" className="md:col-start-2 md:row-start-1 md:row-span-2"><FixturesTable/><IndividualsTable/>
+          <figure ref={figRef} data-fit="fig" className="hidden md:block mt-4 relative group">
             <button type="button" onClick={()=>setPhotoOpen(true)} aria-label="Enlarge race photo" className="block w-full cursor-zoom-in"><EyeImg src={sPhoto.ph.src} alt={sPhoto.ph.caption} loading="lazy" pos={sPhoto.ph.seasonPos||sPhoto.ph.widePos||sPhoto.ph.thumbPos||'50% 30%'} onLoad={e=>{fitPhoto();const im=e.currentTarget;requestAnimationFrame(()=>{const cr=creditRef.current;if(!cr)return;const a=im.getBoundingClientRect(),b=cr.getBoundingClientRect();setCreditInk(creditInkFor(im,{x:b.left-a.left,y:b.top-a.top,w:b.width,h:b.height}));});}} className="block w-full object-cover rounded border border-gray-200" style={{height:photoH}}/></button>
             <button type="button" onClick={()=>setPhotoOpen(true)} aria-label="Enlarge race photo" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5l4.5-4.5"/></svg></button>
             {sPhoto.ph.credit&&!/^Photographers? (not named|unknown)|^Photo: (Belgrave Harriers|belgraveharriers\.info)$/i.test(sPhoto.ph.credit)&&<span ref={creditRef} className="absolute bottom-1.5 left-1.5 max-w-[85%] truncate text-[10px] leading-none rounded px-1.5 py-1 pointer-events-none" style={{color:creditInk.color,background:creditInk.bg}}>{sPhoto.ph.credit}</span>}
             {photoOpen&&<PhotoLightbox photos={sPhoto.list} start={sPhoto.i} race={sPhoto.race} onClose={()=>setPhotoOpen(false)}/>}</figure>
         </div>
-        <div ref={punditRef} className="-mt-8 md:mt-0 md:col-start-1 md:row-start-2"><SeasonAnalysis season={season} seasonData={seasonData} races={data.races} standings={standings} allSeasonsData={data.seasonsData} isComplete={isComplete} data={data} setView={setView} setSeason={setSeason} division={division} narrow={isDesktop}/></div>
+        <div ref={punditRef} data-fit="pundit" className="-mt-8 md:mt-0 md:col-start-1 md:row-start-2"><SeasonAnalysis season={season} seasonData={seasonData} races={data.races} standings={standings} allSeasonsData={data.seasonsData} isComplete={isComplete} data={data} setView={setView} setSeason={setSeason} division={division} narrow={isDesktop}/></div>
       </div>:<>
       <div className="grid md:grid-cols-2 gap-8 items-start">
         <div className="overflow-hidden">{StandingsTable()}</div>
@@ -7279,7 +7350,7 @@ function App(){
     document.title=t?`${t} | ${DEFAULT_TITLE}`:DEFAULT_TITLE;},[view,division,data]);
   const[blinkExit,setBlinkExit]=useState(true);
   if(loading)return<div className="loading"><Loader/></div>;
-  if(error)return<div className="loading text-red-500">Error: {error}</div>;
+  if(error)return<div className="loading text-red-500"><LoadedSignal/>Error: {error}</div>;
   if(!data)return<div className="loading"><Loader/></div>;
   
   return<div className="min-h-screen bg-white flex flex-col">
@@ -7317,7 +7388,29 @@ const BlinkOverlay=()=>{const[exiting,setExiting]=useState(false),[gone,setGone]
   const at=useMemo(()=>({left:Math.round((window.innerWidth-150)/2),top:Math.round((window.innerHeight-150*280/230)/2)}),[]);
   if(gone)return null;
   return<div aria-hidden={exiting?'true':undefined} style={{position:'fixed',inset:0,zIndex:200,pointerEvents:exiting?'none':'auto',background:exiting?'transparent':'#fff'}}><div style={{position:'fixed',left:at.left,top:at.top}}><LoadingBlink exiting={exiting} onDone={()=>setGone(true)}/></div></div>;};
-if(LOADER_STYLE!=='carousel'){window.__slWaitPeel=true;const el=document.createElement('div');document.body.appendChild(el);ReactDOM.createRoot(el).render(<BlinkOverlay/>);}
+/* INSTANT HOMEPAGE (see snap-boot at the top of this file). If the ready-made copy of the homepage is on screen,
+   there is no loading card: the real page is built underneath the copy and swapped in once it has settled.
+   If the copy never arrived (or this isn't the homepage), everything loads as before. */
+const SNAP_LIVE=window.__slSnap==='shown';
+if(!SNAP_LIVE)window.__slSnap='off';
+const snapTakeOver=()=>{
+  if(window.__slSnap!=='shown')return;window.__slSnap='done';
+  const host=document.getElementById('home-snap'),css=document.getElementById('home-snap-css'),tap=window.__slSnapTap;
+  /* anything that started animating in on the real page while it was out of sight (charts drawing, bars growing) is shown finished, as it is in the copy */
+  try{const r=document.getElementById('root');document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.target,e=a.effect&&a.effect.getComputedTiming().endTime;if(t&&r.contains(t)&&isFinite(e))a.finish();});}catch(e){}
+  if(host)host.remove();if(css)css.remove();document.documentElement.classList.remove('snap');
+  /* a tap made on the copy: find the same spot on the real page and press it */
+  if(tap){let n=document.getElementById('root');for(const i of tap.path){n=n&&n.children[i];}
+    if(n&&n.tagName===tap.tag&&(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,80)===tap.text)n.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));}
+};
+if(SNAP_LIVE){
+  /* as with the loading card: wait until the page has finished its big first draw and frames are coming smoothly again */
+  /* ...and until it has caught up with the copy (its pictures, such as the small portraits, arrive a moment after the tables) */
+  const caughtUp=()=>{const h=document.getElementById('home-snap'),r=document.getElementById('root');return !h||r.querySelectorAll('img').length>=h.querySelectorAll('img').length;};
+  const go=()=>{const start=performance.now();let last=start,calm=0;const wait=now=>{calm=(now-last<24)?calm+1:0;last=now;if((calm>=3&&caughtUp())||now-start>1500)snapTakeOver();else requestAnimationFrame(wait);};requestAnimationFrame(wait);};
+  if(window.__slLoaded)go();else window.addEventListener('sl-loaded',go,{once:true});
+}
+else if(LOADER_STYLE!=='carousel'){window.__slWaitPeel=true;const el=document.createElement('div');document.body.appendChild(el);ReactDOM.createRoot(el).render(<BlinkOverlay/>);}
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
 <!-- Cloudflare Web Analytics (cookieless).
