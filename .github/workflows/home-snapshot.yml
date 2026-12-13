@@ -1,0 +1,58 @@
+# Rebuilds files/home-snap/: the ready-made copy of the homepage that slarchive.org shows at once
+# while the full site loads behind it (see "INSTANT HOMEPAGE" in files/index.html and tools/home-snapshot/README.md).
+# Runs when the results, the page or the copy's own code change, and hourly as a backstop,
+# because commits made by other workflows don't trigger this one (and the homepage changes with the date).
+# If a build fails, nothing is saved: the site keeps the last good copy, and the real page still takes over as normal.
+name: Home page copy
+on:
+  push:
+    branches: [main, instant-homepage]   # instant-homepage is the trial branch: remove it from this line once the change is live
+    paths:
+      - files/index.html
+      - files/data.json
+      - files/data-women.json
+      - files/fixture-times.json
+      - files/field-scores.json
+      - files/portraits/athletes/**
+      - files/portraits/portraits.json
+      - tools/home-snapshot/**
+      - .github/workflows/home-snapshot.yml
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: home-snapshot
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/home-snapshot
+            files
+            !files/film
+            !files/frame
+            !files/portraits/og
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build the homepage copy and save if changed
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core@1
+          node tools/home-snapshot/build.mjs
+          git add files/home-snap
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git commit -m "Home page copy: rebuild from latest results"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 10
+          done
+          exit 1
