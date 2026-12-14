@@ -33,7 +33,7 @@ step "3/5  Building the app's copy of slarchive.org"
 npm run --silent sync
 
 BUILD=$(date +%y%m%d%H%M)   # build numbers must always go up: the date and time does that
-step "4/5  Building the app (version 1.0, build $BUILD)"
+step "4/5  Building the app (build $BUILD)"
 rm -rf build
 xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
