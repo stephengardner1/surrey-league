@@ -24,7 +24,7 @@
       if(!window.fetch||!window.Promise||!window.Intl)return;
       var kind=window.__slSnapSize();
       window.__slSnap='pending';window.__slSnapKind=kind;
-      window.__slSnapP=fetch('/home-snap/'+kind+'.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){
+      window.__slSnapP=fetch('/home-snap/'+kind+'.json',{priority:'high'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){
         if(c.v!==V||!c.html||!c.css)throw 0;
         /* Race days: results arrive minute by minute, so the copy stands aside from a fixture's date
            until a copy that includes its results has been built. */
@@ -52,9 +52,37 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <!-- iPhone app: Safari shows Apple's own slim "Open / View" banner at the top. Other iPhone browsers get the #app-promo card near the end of this file. -->
   <meta name="apple-itunes-app" content="app-id=6836520030">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- FONTS (Dec 2026): Public Sans and IBM Plex Mono are now served from this site's own /fonts folder instead of Google Fonts.
+       They are the same font files; the difference is that nothing can be drawn until the font list has arrived, and fetching
+       that list from Google meant opening a connection to a second server first (slow on a phone signal). The list is now written
+       in below. To go back to Google Fonts: delete the style block below and the preload line, and restore these three lines:
+         <link rel="preconnect" href="https://fonts.googleapis.com">
+         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+         <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"> -->
+  <link rel="preload" href="/fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style id="type-fonts">
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-cyrillic-ext.woff2") format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-symbols2.woff2") format("woff2");unicode-range:U+2000-2001,U+2004-2008,U+200A,U+23B8-23BD,U+2500-259F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-vietnamese.woff2") format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibmplexmono-400-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-cyrillic-ext.woff2") format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-symbols2.woff2") format("woff2");unicode-range:U+2000-2001,U+2004-2008,U+200A,U+23B8-23BD,U+2500-259F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-vietnamese.woff2") format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/ibmplexmono-500-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-cyrillic-ext.woff2") format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-symbols2.woff2") format("woff2");unicode-range:U+2000-2001,U+2004-2008,U+200A,U+23B8-23BD,U+2500-259F}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-vietnamese.woff2") format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/ibmplexmono-600-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/publicsans-vietnamese.woff2") format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/publicsans-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/publicsans-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  </style>
   <style id="fg-native">
 .fg{--bg:#f6f7f5; --surface:#ffffff; --ink:#1d211d; --ink-2:#4c514a; --muted:#686e66; --rule:#dfe2dd;
   --accent:#2b3140;            
@@ -231,8 +259,13 @@
     button:focus:not(:focus-visible){outline:none}
     .tabular-nums,.font-mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
   </style>
-  <!-- The helper libraries (Tailwind, React, Babel) used to load here. They now load at the top of the body,
-       after the instant homepage copy, so they no longer hold up the first draw. -->
+  <!-- The helper libraries (Tailwind, React, Babel) used to load here. They are now started from the top of the body
+       (see lib-loader), after the instant homepage copy, so they no longer hold up the first draw.
+       These four lines just get them downloading straight away. The addresses must match the ones in lib-loader. -->
+  <link rel="preload" as="script" href="https://cdn.tailwindcss.com/3.4.17">
+  <link rel="preload" as="script" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js">
+  <link rel="preload" as="script" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js">
+  <link rel="preload" as="script" href="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js">
   <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.loading{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;flex-direction:column;gap:16px}[data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#2b2e2a;color:#fff;padding:4px 8px;border-radius:4px;font-size:11px;white-space:nowrap;z-index:50;margin-top:4px;font-weight:normal;text-transform:none}@keyframes vest-cycle{0%,16%{opacity:1}17%,100%{opacity:0}}@media (max-width:767px){input[type=text],input[type=search],input[type=url],input[type=email],input:not([type]),textarea,select{font-size:16px!important}}</style>
 <style id="motion">
 /* Motion, borrowed from the Lara app's rules (lara/motion-and-ui.md): calm, quick and quiet.
@@ -949,8 +982,8 @@ html.in-app thead th>.tap44::after{left:0;right:0;top:50%;bottom:auto;height:44p
     var nw=+im.getAttribute('data-nw'),nh=+im.getAttribute('data-nh'),pos=(im.getAttribute('data-pos')||'50% 30%').split(' ');if(!nw||!nh||!im.clientWidth)return;
     var v=im.clientHeight/(nh*Math.max(im.clientWidth/nw,im.clientHeight/nh)),e=parseFloat(pos[1])/100,py=v>=.999?50:Math.max(0,Math.min(100,(e-v/3)/(1-v)*100));im.style.objectPosition=pos[0]+' '+py.toFixed(1)+'%';}
   window.__slSnapP.then(function(c){
-    if(window.__slSnap!=='pending'){if(host.parentNode)host.parentNode.removeChild(host);return;}   /* the full site got there first */
-    if(window.__slSnapKind!==window.__slSnapSize()){window.__slSnap='off';host.parentNode.removeChild(host);return;}   /* the screen isn't the shape we fetched for */
+    if(window.__slSnap!=='pending')throw 0;   /* the full site got there first */
+    if(window.__slSnapKind!==window.__slSnapSize())throw 0;   /* the screen isn't the shape we fetched for */
     var st=document.createElement('style');st.id='home-snap-css';st.textContent=c.css;document.head.appendChild(st);
     host.innerHTML=c.html;root.classList.add('snap');window.__slSnap='shown';
     fit();photo();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(window.__slSnap==='shown'){fit();photo();}});
@@ -963,15 +996,33 @@ html.in-app thead th>.tap44::after{left:0;right:0;top:50%;bottom:auto;height:44p
       var path=[],n=e.target;while(n&&n!==host){var p=n.parentNode;if(!p)return;path.unshift(Array.prototype.indexOf.call(p.children,n));n=p;}
       window.__slSnapTap={path:path,tag:e.target.tagName,text:(e.target.textContent||'').replace(/\s+/g,' ').trim().slice(0,80)};
     },true);
-  })['catch'](function(){if(window.__slSnap==='pending')window.__slSnap='off';if(host.parentNode)host.parentNode.removeChild(host);});
+    window.dispatchEvent(new Event('sl-snap-shown'));
+  })['catch'](function(){if(window.__slSnap==='pending')window.__slSnap='off';if(host.parentNode)host.parentNode.removeChild(host);window.dispatchEvent(new Event('sl-snap-off'));});
 })();
 </script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <!-- COLOUR: greenish "cross-country" greys replace Tailwind's cool greys (Oct 2026). To revert: delete this script and swap the hexes back. -->
-  <script>tailwind.config={theme:{extend:{colors:{gray:{"50": "#f6f7f5", "100": "#f3f4f2", "200": "#dfe2dd", "300": "#c9ccc7", "400": "#9ba099", "500": "#686e66", "600": "#4c514a", "700": "#3c403a", "800": "#2b2e2a", "900": "#1d211d", "950": "#121412"}}}}}</script>
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js"></script>
+<!-- COLOUR: greenish "cross-country" greys replace Tailwind's cool greys (Oct 2026). To revert: delete this script and swap the hexes back. -->
+<script>window.__slTwConfig=function(){tailwind.config={theme:{extend:{colors:{gray:{"50": "#f6f7f5", "100": "#f3f4f2", "200": "#dfe2dd", "300": "#c9ccc7", "400": "#9ba099", "500": "#686e66", "600": "#4c514a", "700": "#3c403a", "800": "#2b2e2a", "900": "#1d211d", "950": "#121412"}}}}};};</script>
+<!-- The helper libraries. Their downloads start at the top of the page; this starts them running, in order.
+     On the homepage they wait until the instant copy has actually been drawn (they keep the browser busy for a second or
+     more on a phone, and if they started first the copy couldn't appear until they had finished). Everywhere else, and if
+     no copy turns up within a second and a half, they start at once. -->
+<script id="lib-loader">
+(function(){var started=false,dcl=false;
+  document.addEventListener('DOMContentLoaded',function(){dcl=true;});
+  function add(src,then){var el=document.createElement('script');el.src=src;el.async=false;if(then)el.onload=then;document.head.appendChild(el);}
+  function start(){if(started)return;started=true;
+    add('https://cdn.tailwindcss.com/3.4.17',function(){window.__slTwConfig();});
+    add('https://unpkg.com/react@18.3.1/umd/react.production.min.js');
+    add('https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js');
+    /* Babel translates the site's code when the page has finished arriving; if that moment has already passed, ask it to now */
+    add('https://unpkg.com/@babel/standalone@7.29.7/babel.min.js',function(){if(dcl)Babel.transformScriptTags();});}
+  if(window.__slSnap!=='pending'){start();return;}
+  window.addEventListener('sl-snap-shown',function(){            /* the copy is in the page: give the browser a moment to draw it */
+    var r=window.requestAnimationFrame||function(f){setTimeout(f,16);};r(function(){r(function(){setTimeout(start,0);});});setTimeout(start,400);});
+  window.addEventListener('sl-snap-off',start);
+  setTimeout(start,1500);
+})();
+</script>
 <div id="root"><div class="loading" role="status"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Loading</span></div></div>
 <script type="text/babel">
 /*

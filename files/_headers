@@ -2,3 +2,12 @@
   Access-Control-Allow-Origin: *
 /data-women.json
   Access-Control-Allow-Origin: *
+# The instant homepage copy: a returning visitor's browser may reuse the copy it already has for five minutes
+# (and for up to an hour while it quietly fetches a fresh one), so the homepage can appear without waiting on the network.
+/home-snap/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+# The Public Sans and IBM Plex Mono font files never change (a new version would get a new name), so browsers can keep them for a year.
+/fonts/publicsans-*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/ibmplexmono-*
+  Cache-Control: public, max-age=31536000, immutable
