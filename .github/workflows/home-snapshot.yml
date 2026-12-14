@@ -6,7 +6,7 @@
 name: Home page copy
 on:
   push:
-    branches: [main, instant-homepage]   # instant-homepage is the trial branch: remove it from this line once the change is live
+    branches: [main]
     paths:
       - files/index.html
       - files/data.json
