@@ -785,6 +785,15 @@ html.m-charts :is(.m-bar,.pred .bt i):not([data-mseen]){transform:scaleX(0)}
     if(!b||b.disabled||!isToggle(b)||(!b.matches('thead th button,.sortbtn,input')&&alreadyOn(b)))return;
     if(h){try{h.selectionStart();h.selectionChanged();h.selectionEnd();}catch(err){}}else webTick();
   },true);
+  /* Scrubbing a chart: one tick each time the finger lands on a different data point. Charts call slTick(key) with the point under
+     the finger and slTick(null) when the finger lifts. Touch only; ticks are kept at least 35ms apart so a fast sweep doesn't buzz. */
+  var lastKey=null,lastAt=0;
+  window.slTick=function(k){
+    if(k==null){lastKey=null;return;}
+    if(k===lastKey)return;lastKey=k;
+    var now=Date.now();if(now-lastAt<35)return;lastAt=now;
+    var h=H();if(h){try{h.selectionStart();h.selectionChanged();h.selectionEnd();}catch(err){}}else webTick();
+  };
 })();
 </script>
 <script id="motion-charts">
@@ -3176,11 +3185,11 @@ const ClubPositionChart=({clubCode,seasonsData,setView})=>{
   const Y=pos=>pad.top+((pos-1)/(maxY-1||1))*(H-pad.top-pad.bottom);
   const color=chartLineColor(clubCode);
   const sizeLine=span.map((p,i)=>`${X(i)},${Y(p.size+0.5)}`).join(' ');
-  const near=e=>{const r=svgRef.current.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;let best=null,d=1e9;span.forEach((p,i)=>{const dd=Math.abs(X(i)-x);if(dd<d){d=dd;best=i;}});setHl(best);};
+  const near=e=>{const r=svgRef.current.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;let best=null,d=1e9;span.forEach((p,i)=>{const dd=Math.abs(X(i)-x);if(dd<d){d=dd;best=i;}});if(e.touches&&window.slTick)window.slTick('club'+best);setHl(best);};
   const star=(cx,cy,size)=>{const a=[];for(let j=0;j<5;j++){const o=(j*72-90)*Math.PI/180,n=(j*72+36-90)*Math.PI/180;a.push(`${cx+size*Math.cos(o)},${cy+size*Math.sin(o)}`,`${cx+size*.4*Math.cos(n)},${cy+size*.4*Math.sin(n)}`);}return a.join(' ');};
   const h=hl!=null?span[hl]:null;
   return<div className="w-full max-w-3xl mb-6 relative">
-    <svg data-chart ref={svgRef} className="w-full cursor-pointer" style={{height:H}} role="img" aria-label={`Chart of the club's final Division 1 position each season from ${span[0].season} to ${span[span.length-1].season}; seasons outside Division 1 sit below the dotted line marking the bottom place`} onMouseMove={near} onMouseLeave={()=>setHl(null)} onTouchStart={near} onTouchMove={near} onTouchEnd={()=>setHl(null)} onClick={()=>{if(h&&h.pos!=null)setView({type:'home',urlSeason:h.season});}}>
+    <svg data-chart ref={svgRef} className="w-full cursor-pointer" style={{height:H}} role="img" aria-label={`Chart of the club's final Division 1 position each season from ${span[0].season} to ${span[span.length-1].season}; seasons outside Division 1 sit below the dotted line marking the bottom place`} onMouseMove={near} onMouseLeave={()=>setHl(null)} onTouchStart={near} onTouchMove={near} onTouchEnd={()=>{if(window.slTick)window.slTick(null);setHl(null);}} onClick={()=>{if(h&&h.pos!=null)setView({type:'home',urlSeason:h.season});}}>
       <polyline points={sizeLine} fill="none" stroke="#9ba099" strokeWidth="1.5" strokeDasharray="4,3" opacity="0.6"/>
       {span.slice(1).map((p,k)=>{const q=span[k];return<line key={'l'+k} x1={X(k)} y1={Y(q.y)} x2={X(k+1)} y2={Y(p.y)} stroke={color} strokeWidth="1" strokeLinecap="round" opacity={q.pos==null||p.pos==null?0.3:1}/>;})}
       {span.map((p,i)=>{if(p.pos==null)return<circle key={i} cx={X(i)} cy={Y(p.y)} r={hl===i?3:1.5} fill={color} opacity={hl===i?0.6:0.3}/>;const cx=X(i),cy=Y(p.pos),on=hl===i;
@@ -3230,6 +3239,7 @@ const PositionChart=({raceHistory,highlightIdx,setHighlightIdx,setView,clubCode}
       if(dist<nearestDist){nearestDist=dist;nearestIdx=i;}
     });
     
+    if(e.touches&&window.slTick)window.slTick('pos'+nearestIdx);
     setHighlightIdx({historyIdx:pts[nearestIdx].hist});
   };
   
@@ -3242,7 +3252,7 @@ const PositionChart=({raceHistory,highlightIdx,setHighlightIdx,setView,clubCode}
     }
   };
   
-  const clearHighlight=()=>setHighlightIdx(null);
+  const clearHighlight=()=>{if(window.slTick)window.slTick(null);setHighlightIdx(null);};
   const hlChart=highlightIdx?pts.findIndex(p=>p.hist===highlightIdx.historyIdx):-1;
   const hlWidth=svgRef.current?svgRef.current.getBoundingClientRect().width:0;
   const hl=hlChart>=0&&hlWidth?{chartIdx:hlChart,pos:positions[hlChart],x:getX(hlChart,hlWidth)}:null;
