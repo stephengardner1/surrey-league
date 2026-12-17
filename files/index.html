@@ -6387,6 +6387,16 @@ const H2HView=({athletes,races,setView,prefill})=>{
 //
 const normalizeData=(data,division='men',liveAliases={})=>{
   const divConfig=DIVISIONS[division];
+
+  // The season in progress: put its table rows in table order (lowest total first, as the league table shows them).
+  // Match scores are added to the stored rows as results come in (imports, corrections, first results on race day)
+  // without re-ordering them, and the club and chart-room charts read a club's place from the row order,
+  // so a club could show "1st so far" after losing the lead. Finished seasons stay exactly as stored.
+  const liveSd=data.seasonsData?.[data.seasons?.[0]];
+  if(liveSd?.standings?.length&&liveSd.scoring!=='points'&&!liveSd.champion&&!liveSd.historical){
+    const liveTot=t=>(t.total!=null?t.total:[1,2,3,4].reduce((sum,n)=>sum+(t[`m${n}`]||0),0))||Infinity;
+    liveSd.standings=liveSd.standings.map((t,i)=>({t,i})).sort((a,b)=>(liveTot(a.t)-liveTot(b.t))||(a.i-b.i)).map(x=>x.t);
+  }
   
   // Expand minified result fields (p->pos, n->name, c->club, t->time, s->pts, b_s/b->b_pts, x->ns)
   data.races.forEach(race=>{
